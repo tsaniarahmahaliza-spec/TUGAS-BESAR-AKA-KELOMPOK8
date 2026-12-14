@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naive String Matching: iteratif vs rekursif</title>
+<meta name="claude:search" content="Aplikasi web untuk membandingkan running time Naive String Matching iteratif dan rekursif pada pencarian kata kunci produk e-commerce. Pengguna memilih algoritma, ukuran masukan, dan skenario, lalu melihat tabel serta grafik.">
+<style>
+:root{color-scheme:light;--bg:#f3f5f8;--card:#fff;--ink:#17202e;--mute:#586579;--line:#d5dbe5;--it:#1d5fd0;--re:#c2410c;--mark:#ffe58a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111722;--card:#1a2230;--ink:#e8edf5;--mute:#9aa7bb;--line:#313c50;--it:#72a7ff;--re:#ff9a62;--mark:#6b5600}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111722;--card:#1a2230;--ink:#e8edf5;--mute:#9aa7bb;--line:#313c50;--it:#72a7ff;--re:#ff9a62;--mark:#6b5600}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
+p{margin:0 0 8px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-weight:600}
+input,select,button{width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px}
+button{background:var(--it);color:var(--card);border:0;font-weight:700;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--mark)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+mark{background:var(--mark);color:var(--ink)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px}
+li{margin-bottom:4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Pencarian produk dengan <mark>Naive String Matching</mark></h1>
+<p>Perbandingan running time iteratif dan rekursif. Kelompok: Aninda Marethaningtyas Cessary Putri Bellamy, Rayya Izzatul Mila, Tsania Rahma Haliza.</p>
+
+<section>
+<div class="grid">
+<label>Kata kunci (pattern)<input id="key" value="wireless"></label>
+<label>Algoritma<select id="algo"><option value="both">Keduanya</option><option value="it">Iteratif</option><option value="re">Rekursif</option></select></label>
+<label>Input size (jumlah produk)<input id="sizes" value="1,10,20,50,100,500,1000,5000,10000"></label>
+<label>Skenario<select id="scen"><option value="data">Data produk (rata-rata)</option><option value="best">Best case</option><option value="worst">Worst case</option></select></label>
+<label>Dataset CSV (opsional)<input type="file" id="file" accept=".csv"></label>
+</div>
+<p id="src" style="margin-top:8px">Saat ini memakai data contoh sintetis. Unggah CSV Amazon Products 2023 untuk hasil laporan.</p>
+<button id="run">Jalankan pengujian</button>
+<p id="status" role="status"></p>
+</section>
+
+<section><h2>Tabel running time</h2><div class="scroll" id="table"><p>Jalankan pengujian untuk mengisi tabel.</p></div></section>
+<section><h2>Grafik running time (ms)</h2><div id="chart"><p>Belum ada data.</p></div></section>
+<section><h2>Produk yang cocok (maks. 5)</h2><ul id="hits"></ul></section>
+<section><h2>Kompleksitas teoretis</h2>
+<p>Untuk N produk, panjang teks n, dan panjang kata kunci m: best case O(N·n), worst case O(N·(n−m+1)·m) = O(N·n·m). Iteratif dan rekursif berada pada kelas waktu yang sama. Ruang tambahan: iteratif O(1), rekursif O(n+m) untuk call stack.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+
+// ITERATIF
+function searchIterative(t,p){
+  const n=t.length,m=p.length;let count=0;
+  for(let i=0;i<=n-m;i++){
+    let j=0;
+    while(j<m&&t[i+j]===p[j])j++;
+    if(j===m)count++;
+  }
+  return count;
+}
+// REKURSIF
+function matchAt(t,p,i,j){
+  if(j===p.length)return true;
+  if(t[i+j]!==p[j])return false;
+  return matchAt(t,p,i,j+1);
+}
+function searchRecursive(t,p,i=0){
+  if(i>t.length-p.length)return 0;
+  return (matchAt(t,p,i,0)?1:0)+searchRecursive(t,p,i+1);
+}
+// Hitung perbandingan karakter (di luar pengukuran waktu)
+function comparisons(texts,p){
+  let c=0;
+  for(const t of texts)for(let i=0;i<=t.length-p.length;i++){
+    let j=0;
+    while(j<p.length){c++;if(t[i+j]!==p[j])break;j++}
+  }
+  return c;
+}
+
+const words="wireless bluetooth headphones usb charger cable laptop stand phone case portable speaker kitchen knife set water bottle gaming mouse keyboard led lamp".split(" ");
+let seed=7;const rnd=k=>(seed=(seed*16807)%2147483647)%k;
+let data=Array.from({length:10000},()=>Array.from({length:12+rnd(10)},()=>words[rnd(words.length)]).join(" "));
+let real=false;
+
+function parseCSV(s){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){if(c!=='"')f+=c;else if(s[i+1]==='"'){f+='"';i++}else q=false}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=""}
+    else if(c==='\n'){row.push(f.replace(/\r$/,""));rows.push(row);row=[];f=""}
+    else f+=c;
+  }
+  return rows;
+}
+$("file").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  $("run").disabled=true;
+  try{
+    const rows=parseCSV(await file.slice(0,15e6).text());
+    const head=(rows.shift()||[]).map(h=>h.replace(/^\uFEFF/,"").trim().toLowerCase());
+    const cols=["title","name","product_title","product_name","description"].map(h=>head.indexOf(h)).filter(x=>x>=0);
+    const list=rows.map(r=>cols.map(c=>r[c]||"").join(" ").trim().slice(0,1000)).filter(Boolean).slice(0,10000);
+    if(!list.length)throw 0;
+    data=list;real=true;
+    $("src").textContent=`Memakai ${list.length.toLocaleString("id")} produk dari ${file.name}.`;
+  }catch{ $("src").textContent="CSV tidak terbaca. Pastikan ada kolom title, name, atau description. Data sebelumnya tetap dipakai."}
+  $("run").disabled=false;
+};
+
+function dataset(N,scen,key){
+  if(scen==="data")return{texts:Array.from({length:N},(_,i)=>data[i%data.length].toLowerCase()),p:key};
+  const m=Math.min(Math.max(key.length,2),100);
+  const p=scen==="worst"?"a".repeat(m-1)+"b":"z".repeat(m);
+  return{texts:Array(N).fill("a".repeat(200)),p};
+}
+let sink=0;
+function time(fn,texts,p){
+  let reps=0,el=0;const start=performance.now();
+  do{for(const t of texts)sink+=fn(t,p);reps++;el=performance.now()-start}while(el<30);
+  return el/reps;
+}
+const fmt=v=>v==null?"–":v<1?v.toFixed(4):v.toFixed(2);
+
+function draw(res){
+  const W=640,H=300,L=56,B=34,T=24;
+  const mx=Math.max(...res.map(r=>r.N)),my=Math.max(...res.flatMap(r=>[r.it||0,r.re||0]))||1;
+  const x=v=>L+v/mx*(W-L-20),y=v=>H-B-v/my*(H-B-T);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik running time">`;
+  for(let k=0;k<=4;k++){const v=my*k/4,n=mx*k/4;
+    s+=`<line x1="${L}" x2="${W-20}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v<10?v.toFixed(2):v.toFixed(0)}</text><text x="${x(n)}" y="${H-18}" text-anchor="middle">${Math.round(n)}</text>`}
+  s+=`<text x="${W/2}" y="${H-3}" text-anchor="middle">Jumlah produk (N)</text>`;
+  [["it","Iteratif",L],["re","Rekursif",L+90]].forEach(([k,name,lx])=>{
+    const pts=res.filter(r=>r[k]!=null);if(!pts.length)return;
+    const c=`var(--${k})`,dash=k==="re"?'stroke-dasharray="6 3"':"";
+    s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${dash} points="${pts.map(r=>x(r.N)+","+y(r[k])).join(" ")}"/>`;
+    s+=pts.map(r=>`<circle cx="${x(r.N)}" cy="${y(r[k])}" r="3.5" fill="${c}"><title>N=${r.N}: ${fmt(r[k])} ms</title></circle>`).join("");
+    s+=`<rect x="${lx}" y="6" width="12" height="4" fill="${c}"/><text x="${lx+18}" y="12">${name}</text>`;
+  });
+  $("chart").innerHTML=s+"</svg>";
+}
+
+$("run").onclick=async()=>{
+  const key=$("key").value.toLowerCase(),algo=$("algo").value,scen=$("scen").value;
+  const sizes=[...new Set($("sizes").value.split(/[,;\s]+/).map(Number).filter(v=>Number.isInteger(v)&&v>0&&v<=50000))].sort((a,b)=>a-b);
+  if(!key||!sizes.length){$("status").textContent="Isi kata kunci dan minimal satu input size (1 sampai 50000).";return}
+  $("run").disabled=true;
+  const res=[];
+  try{
+    const w=dataset(100,scen,key);for(let k=0;k<3;k++){time(searchIterative,w.texts,w.p);time(searchRecursive,w.texts,w.p)}
+    for(const N of sizes){
+      $("status").textContent=`Menguji N = ${N}...`;
+      await new Promise(r=>setTimeout(r,20));
+      const{texts,p}=dataset(N,scen,key);
+      const r={N,chars:texts.reduce((a,t)=>a+t.length,0),cmp:comparisons(texts,p)};
+      if(algo!=="re")r.it=time(searchIterative,texts,p);
+      if(algo!=="it")r.re=time(searchRecursive,texts,p);
+      res.push(r);
+      $("table").innerHTML="<table><tr><th>N</th><th>Total karakter</th><th>Perbandingan</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th><th>Rasio R/I</th></tr>"+res.map(r=>`<tr><td>${r.N}</td><td>${r.chars.toLocaleString("id")}</td><td>${r.cmp.toLocaleString("id")}</td><td>${fmt(r.it)}</td><td>${fmt(r.re)}</td><td>${r.it&&r.re?(r.re/r.it).toFixed(2)+"×":"–"}</td></tr>`).join("")+"</table>";
+      draw(res);
+    }
+    $("status").textContent=`Selesai. Skenario: ${$("scen").selectedOptions[0].text}, ${real?"dataset CSV":"data contoh"}.`;
+    const ul=$("hits");ul.textContent="";
+    if(scen==="data"){
+      const fn=algo==="re"?searchRecursive:searchIterative;
+      data.slice(0,sizes.at(-1)).filter(t=>fn(t.toLowerCase(),key)).slice(0,5).forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li)});
+    }
+    if(!ul.children.length)ul.textContent=scen==="data"?"Tidak ada produk yang cocok.":"Skenario ini memakai teks buatan, bukan produk.";
+  }catch(e){$("status").textContent="Pengujian gagal: "+e.message+". Coba kata kunci atau input size yang lebih kecil."}
+  $("run").disabled=false;
+};
+</script>
+</body>
+</html>
