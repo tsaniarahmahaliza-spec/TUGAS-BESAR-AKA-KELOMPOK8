@@ -3,7 +3,7 @@
 Tugas Besar Analisis Kompleksitas Algoritma, Semester Ganjil 2026/2027.
 Perbandingan running time pada pencarian produk e-commerce.
 
-## Anggota
+## Anggota Kelompok 8
 - Aninda Marethaningtyas Cessary Putri Bellamy
 - Rayya Izzatul Mila
 - Tsania Rahma Haliza
